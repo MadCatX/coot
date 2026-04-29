@@ -1696,7 +1696,7 @@ graphics_info_t::run_post_read_model_hook(int imol) {
       PyObject *arg_list = PyTuple_New(1);
       PyObject *imol_py = PyLong_FromLong(imol);
       PyTuple_SetItem(arg_list, 0, imol_py);
-      PyObject *result_py = PyEval_CallObject(pFunc, arg_list);
+      PyObject *result_py = PyObject_CallObject(pFunc, arg_list);
       std::cout << "DEBUG:: post_read_model_hook() got result " << result_py << std::endl;
    } else {
       std::cout << "INFO:: in run_post_read_model_hook() pFunc " << pFunc << " is not callable" << std::endl;
@@ -6228,7 +6228,7 @@ void graphics_info_t::run_user_defined_click_func() {
                std::cout << "WARNING:: Ignoring it." << std::endl;
                return;
             }
-            PyObject *result = PyEval_CallObject(user_defined_click_py_func, arg_list_py);
+            PyObject *result = PyObject_CallObject(user_defined_click_py_func, arg_list_py);
             PyObject *error_thing = PyErr_Occurred();
             if (! error_thing) {
                std::cout << "No Python error" << std::endl;
