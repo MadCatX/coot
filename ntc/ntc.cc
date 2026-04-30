@@ -27,6 +27,9 @@ static const std::string CLUSTERS_FILE{"clusters.csv"};
 static const std::string CONFALS_FILE{"confals.csv"};
 static const std::string GOLDEN_STEPS_FILE{"golden_steps.csv"};
 static const std::string NU_ANGLES_FILE{"nu_angles.csv"};
+static const std::string CONFAL_PERCENTILES_FILE{"confal_percentiles.csv"};
+
+static const double MAX_CLOSE_ENOUGH_RMSD{0.5};
 
 static LLKA_ClassificationContext *classificationContext{nullptr};
 static std::mutex initializationLock;
@@ -231,6 +234,7 @@ bool ntc_initialize_classification_context(const std::string &path, std::string 
     LLKA_Resource clusters;
     LLKA_Resource confals;
     LLKA_Resource nuAngles;
+    LLKA_Resource confalPercentiles;
 
     // TODO: This should be made configurable
     limits.averageNeighborsTorsionCutoff = LLKA_deg2rad(28.0);
@@ -245,6 +249,7 @@ bool ntc_initialize_classification_context(const std::string &path, std::string 
     clusters.type = LLKA_RES_CLUSTERS;
     confals.type = LLKA_RES_CONFALS;
     nuAngles.type = LLKA_RES_AVERAGE_NU_ANGLES;
+    confalPercentiles.type = LLKA_RES_CONFAL_PERCENTILES;
 
     /* Load the data necessary to initialize the classification context */
     LLKA_RetCode tRet = LLKA_loadResourceFile(LLKAPathConverter<LLKA_PathChar>::convert(path + "/" + GOLDEN_STEPS_FILE).c_str(), &goldenSteps);
@@ -267,6 +272,11 @@ bool ntc_initialize_classification_context(const std::string &path, std::string 
         error = std::string{"Failed to load Nu angles data: "} + LLKA_errorToString(tRet);
         goto out_confals;
     }
+    tRet = LLKA_loadResourceFile(LLKAPathConverter<LLKA_PathChar>::convert(path + "/" + CONFAL_PERCENTILES_FILE).c_str(), &confalPercentiles);
+    if (tRet != LLKA_OK) {
+        error = std::string{"Failed to load Confal percentiles data: "} + LLKA_errorToString(tRet);
+        goto out_nu_angles;
+    }
 
     /* Try to initialize the context */
     tRet = LLKA_initializeClassificationContext(
@@ -274,7 +284,9 @@ bool ntc_initialize_classification_context(const std::string &path, std::string 
         goldenSteps.data.goldenSteps, goldenSteps.count,
         confals.data.confals, confals.count,
         nuAngles.data.clusterNuAngles, nuAngles.count,
+        confalPercentiles.data.confalPercentiles, confalPercentiles.count,
         &limits,
+        MAX_CLOSE_ENOUGH_RMSD,
         &classificationContext
     );
 
@@ -284,6 +296,9 @@ bool ntc_initialize_classification_context(const std::string &path, std::string 
         res = true;
     }
 
+
+    LLKA_destroyResource(&confalPercentiles);
+out_nu_angles:
     LLKA_destroyResource(&nuAngles);
 out_confals:
     LLKA_destroyResource(&confals);
