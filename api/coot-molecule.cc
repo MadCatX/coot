@@ -34,6 +34,7 @@
 #include <glm/gtx/string_cast.hpp>
 
 #include "utils/coot-utils.hh"
+#include "coot-utils/atom-selection-container.hh"
 #include "coot-utils/coot-coord-utils.hh"
 #include "coot-utils/coot-coord-extras.hh"
 #include "coords/mmdb.hh"
@@ -2714,7 +2715,6 @@ coot::molecule_t::add_terminal_residue_directly(const residue_spec_t &spec, cons
    return r;
 }
 
-
 int
 coot::molecule_t::mutate(const coot::residue_spec_t &spec, const std::string &new_res_type) {
 
@@ -2730,6 +2730,56 @@ coot::molecule_t::mutate(const coot::residue_spec_t &spec, const std::string &ne
    atom_sel = make_asc(atom_sel.mol); // regen the atom indices
    // save_info.new_modification("mutate() " + new_res_type);
    return status;
+
+}
+
+static
+mmdb::Residue * get_standard_residue_instance(const std::string &residueName, atom_selection_container_t container) {
+    mmdb::Manager *standardResidues = container.mol;
+    int selHnd = standardResidues->NewSelection();
+    standardResidues->Select(
+        selHnd,
+        mmdb::STYPE_RESIDUE,
+        1,           //iModel
+        "*",
+        mmdb::ANY_RES, "*",  // starting res
+        mmdb::ANY_RES, "*",  // ending res
+	residueName.c_str(),
+	"*",  // Residue must contain this atom name?
+        "*",  // Residue must contain this Element?
+        "*",  // altLocs
+        mmdb::SKEY_NEW // selection key
+    );
+
+    mmdb::PPResidue SelResidue;
+    int nSelResidues;
+    standardResidues->GetSelIndex(selHnd, SelResidue, nSelResidues);
+
+    assert(nSelResidues == 1);
+
+    mmdb::Residue *stdResidue = coot::util::deep_copy_this_residue(SelResidue[0]);
+    standardResidues->DeleteSelection(selHnd);
+
+    return stdResidue;
+}
+
+int
+coot::molecule_t::mutate_base(const coot::residue_spec_t &spec, const std::string &new_base) {
+
+   make_backup("mutate_base");
+   atom_sel.delete_atom_selection();
+
+   mmdb::Residue *residue_p = coot::util::get_residue(spec, atom_sel.mol);
+   assert(residue_p != nullptr && "No residue to replace");
+
+   mmdb::Residue *stdBase = get_standard_residue_instance(new_base, read_standard_residues());
+   coot::util::mutate_base(residue_p, stdBase, false);
+
+   delete stdBase;
+
+   atom_sel.mol->FinishStructEdit();
+
+   return 1;
 
 }
 

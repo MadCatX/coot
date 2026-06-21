@@ -1099,6 +1099,8 @@ namespace coot {
 
       int mutate(const residue_spec_t &spec, const std::string &new_res_type);
 
+      int mutate_base(const coot::residue_spec_t &spec, const std::string &new_base);
+
       void add_named_glyco_tree(const std::string &glycosylation_name, const std::string &chain_id, int res_no,
                                 const clipper::Xmap<float> &xmap, protein_geometry *geom);
 

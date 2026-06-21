@@ -2391,6 +2391,8 @@ public:
    //! @return 1 on a successful move, 0 on failure.
    int mutate(int imol, const std::string &cid, const std::string &new_residue_type);
 
+   int mutate_base(int imol, const std::string &cid, const std::string &new_base);
+
    //! Rotate last chi angle of the side chain by 180 degrees
    //!
    //! @param imol is the model molecule index
