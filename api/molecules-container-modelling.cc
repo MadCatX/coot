@@ -446,18 +446,16 @@ molecules_container_t::replace_fragment(int imol_base, int imol_reference, const
             for (const auto &cid : v)
                mol_ref->Select(SelHnd, mmdb::STYPE_ATOM, cid.c_str(), mmdb::SKEY_OR);
 
-#if 0 // 20240201-PE replace by creating a new molecule
+#if 1 // 20240201-PE replace by creating a new molecule
          mmdb::Manager *mol_select = coot::util::create_mmdbmanager_from_atom_selection(mol_ref, SelHnd);
          atom_selection_container_t asc_moving = make_asc(mol_select);
          status = molecules[imol_base].replace_fragment(asc_moving);
-#endif
 
+         asc_moving.clear_up(); // deletes mol_select
+#else
          status = molecules[imol_base].replace_fragment(mol_ref, old_atom_index_handle, SelHnd);
 
          mol_ref->DeleteSelection(SelHnd);
-
-#if 0 // 20240201-PE now replaced
-         asc_moving.clear_up(); // deletes mol_select
 #endif
          set_updating_maps_need_an_update(imol_base);
       } else {
